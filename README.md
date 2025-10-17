@@ -5,7 +5,7 @@ Ce projet permet d’ouvrir une adresse web (par défaut `https://192.168.1.65`)
 ## Prérequis
 - Windows 10/11
 - Microsoft Edge ou Google Chrome installé (navigateur Chromium)
-- Python (utilise l’environnement virtuel présent dans `.env`)
+- Python (utilise l’environnement virtuel présent dans `.env`) — non requis sur le poste cible si vous utilisez l’exécutable
 
 ## Installation
 Dans le dossier du projet (`py_navigator`):
@@ -15,6 +15,17 @@ Dans le dossier du projet (`py_navigator`):
   - (Optionnel, non recommandé pour certifs auto‑signés) `.\.env\Scripts\python.exe -m pip install pywebview`
 
 > Remarque: `requirements.txt` peut ne pas lister toutes les dépendances. La commande ci‑dessus installe la librairie nécessaire au contournement SPKI.
+
+## Distribution sans Python (exécutable)
+- Générer l’exécutable:
+  - `.\build_exe.bat` (sans console) ou `.\build_exe.bat console` (avec console)
+  - Produit: `dist\PyNavigator.exe`
+- Déployer sur un poste cible:
+  - Copiez `dist\PyNavigator.exe` (Edge ou Chrome doit être installé sur le poste).
+- Utilisation:
+  - `.\PyNavigator.exe --browser edge --mode app --url "https://192.168.1.65" --spki-auto`
+  - `.\PyNavigator.exe --browser edge --mode kiosk --url "https://192.168.1.65" --spki-auto`
+  - Profil isolé: `.\u200bPyNavigator.exe --user-data-dir ".\browser_profile"`
 
 ## Lancement recommandé (contourner l’avertissement SSL)
 - Double‑clic: `start_navigator_spki.bat`
@@ -65,6 +76,8 @@ Dans le dossier du projet (`py_navigator`):
 ## Fichiers du projet
 - `launch_browser.py`: lance Edge/Chrome en mode dédié, plein écran par défaut, contournement SSL par SPKI
 - `start_navigator_spki.bat`: batch de démarrage (double‑clic) avec SPKI auto
+- `build_exe.bat`: script de build PyInstaller (génère `dist\PyNavigator.exe`)
+- `PyNavigator.spec`: configuration PyInstaller (générée, modifiable si besoin)
 - `webview_window.py`: alternative via `pywebview` (peut afficher des avertissements SSL)
 - `requirements.txt`: dépendances (peut être incomplet selon vos besoins)
 
