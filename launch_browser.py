@@ -14,19 +14,20 @@ try:
 except Exception:
     winreg = None
 
-DEFAULT_URL = "https://192.168.1.65"
+DEFAULT_URL = "https://supervision-pc/WebClient"
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Lance Edge/Chrome en mode dédié, plein écran par défaut.")
+    parser = argparse.ArgumentParser(description="Lance Edge/Chrome en mode dédié (plein écran optionnel).")
     parser.add_argument("--browser", choices=["edge", "chrome"], default="edge", help="Navigateur à utiliser")
     parser.add_argument("--mode", choices=["app", "window", "kiosk"], default="app", help="Mode d'ouverture")
     parser.add_argument("--url", default=DEFAULT_URL, help="URL à ouvrir")
     parser.add_argument("--no-ignore-cert", dest="ignore_cert", action="store_false", help="Ne pas ignorer les erreurs de certificat")
-    parser.add_argument("--no-fullscreen", dest="fullscreen", action="store_false", help="Désactiver le plein écran par défaut")
+    parser.add_argument("--fullscreen", dest="fullscreen", action="store_true", help="Activer le plein écran")
+    parser.add_argument("--no-fullscreen", dest="fullscreen", action="store_false", help="Désactiver le plein écran")
     parser.add_argument("--spki-auto", action="store_true", help="Calculer et appliquer l’empreinte SPKI pour ignorer l’avertissement SSL")
     parser.add_argument("--user-data-dir", default=None, help="Spécifier un répertoire de profil navigateur isolé")
-    parser.set_defaults(ignore_cert=True, fullscreen=True)
+    parser.set_defaults(ignore_cert=True, fullscreen=False)
     return parser.parse_args()
 
 
