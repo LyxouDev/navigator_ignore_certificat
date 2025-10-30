@@ -1,6 +1,6 @@
 # Py Navigator — Afficher une URL dans une fenêtre dédiée
 
-Ce projet permet d’ouvrir une adresse web (par défaut `https://192.168.1.65`) dans une fenêtre dédiée, en plein écran, tout en contournant l’avertissement lié aux certificats auto‑signés.
+Ce projet permet d’ouvrir une adresse web (par défaut `https://192.168.1.65`) dans une fenêtre dédiée, avec plein écran optionnel, tout en contournant l’avertissement lié aux certificats auto‑signés.
 
 ## Prérequis
 - Windows 10/11
@@ -27,6 +27,23 @@ Dans le dossier du projet (`py_navigator`):
   - `.\PyNavigator.exe --browser edge --mode kiosk --url "https://192.168.1.65" --spki-auto`
   - Profil isolé: `.\u200bPyNavigator.exe --user-data-dir ".\browser_profile"`
 
+## Fichier de paramétrage (`config.ini`)
+- Emplacement: à côté de `launch_browser.py` ou de l’exécutable `PyNavigator.exe`.
+- Exemple (section `[navigator]`):
+  ```ini
+  [navigator]
+  browser = edge
+  mode = app
+  url = https://192.168.1.65
+  fullscreen = false
+  ignore_cert = true
+  spki_auto = true
+  user_data_dir = browser_profile
+  ```
+- Priorité des paramètres:
+  - Les options de la ligne de commande priment sur `config.ini` si elles sont fournies.
+  - À défaut, les valeurs de `config.ini` sont utilisées; sinon, les valeurs par défaut du programme.
+
 ## Lancement recommandé (contourner l’avertissement SSL)
 - Double‑clic: `start_navigator_spki.bat`
   - Ouvre Edge en mode application, plein écran
@@ -47,7 +64,8 @@ Dans le dossier du projet (`py_navigator`):
 - `--url <URL>`: adresse à ouvrir (défaut: `https://192.168.1.65`)
 - `--spki-auto`: calcule l’empreinte SPKI du certificat et la whiteliste
 - `--user-data-dir <chemin>`: répertoire de profil isolé (par défaut `browser_profile`)
-- `--no-fullscreen`: désactiver le plein écran par défaut
+- `--fullscreen`: activer le plein écran
+- `--no-fullscreen`: désactiver le plein écran
 - `--no-ignore-cert`: ne pas ignorer les erreurs de certificat (sécurisé, mais avertissement possible)
 
 ## Personnalisation

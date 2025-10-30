@@ -7,6 +7,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import configparser
 from urllib.parse import urlparse
 
 try:
@@ -15,6 +16,53 @@ except Exception:
     winreg = None
 
 DEFAULT_URL = "https://supervision-pc/WebClient"
+
+
+def get_base_dir():
+    # Répertoire du script ou de l’exécutable PyInstaller
+    try:
+        return os.path.dirname(os.path.abspath(sys.argv[0]))
+    except Exception:
+        return os.path.dirname(os.path.abspath(__file__))
+
+
+def load_config(config_path: str | None):
+    cfg = {
+        "browser": None,
+        "mode": None,
+        "url": None,
+        "fullscreen": None,
+        "ignore_cert": None,
+        "spki_auto": None,
+        "user_data_dir": None,
+    }
+    if not config_path:
+        # Chemin par défaut à côté du script/exe
+        config_path = os.path.join(get_base_dir(), "config.ini")
+    if not os.path.isfile(config_path):
+        return cfg
+    parser = configparser.ConfigParser()
+    try:
+        parser.read(config_path, encoding="utf-8")
+        section = "navigator"
+        if parser.has_section(section):
+            if parser.has_option(section, "browser"):
+                cfg["browser"] = parser.get(section, "browser").strip()
+            if parser.has_option(section, "mode"):
+                cfg["mode"] = parser.get(section, "mode").strip()
+            if parser.has_option(section, "url"):
+                cfg["url"] = parser.get(section, "url").strip()
+            if parser.has_option(section, "fullscreen"):
+                cfg["fullscreen"] = parser.getboolean(section, "fullscreen")
+            if parser.has_option(section, "ignore_cert"):
+                cfg["ignore_cert"] = parser.getboolean(section, "ignore_cert")
+            if parser.has_option(section, "spki_auto"):
+                cfg["spki_auto"] = parser.getboolean(section, "spki_auto")
+            if parser.has_option(section, "user_data_dir"):
+                cfg["user_data_dir"] = parser.get(section, "user_data_dir").strip()
+    except Exception as e:
+        print(f"Lecture config.ini échouée: {e}", file=sys.stderr)
+    return cfg
 
 
 def parse_args():
@@ -27,8 +75,17 @@ def parse_args():
     parser.add_argument("--no-fullscreen", dest="fullscreen", action="store_false", help="Désactiver le plein écran")
     parser.add_argument("--spki-auto", action="store_true", help="Calculer et appliquer l’empreinte SPKI pour ignorer l’avertissement SSL")
     parser.add_argument("--user-data-dir", default=None, help="Spécifier un répertoire de profil navigateur isolé")
+    parser.add_argument("--config", default=None, help="Chemin vers le fichier de configuration INI")
     parser.set_defaults(ignore_cert=True, fullscreen=False)
     return parser.parse_args()
+
+
+def cli_provided(option_name: str) -> bool:
+    # Vérifie si l’option a été explicitement fournie en ligne de commande
+    tokens = set(sys.argv[1:])
+    return any(t.startswith(f"--{option_name}") for t in tokens) or (
+        option_name in {"no-fullscreen", "no-ignore-cert"} and any(t.startswith(f"--{option_name}") for t in tokens)
+    )
 
 
 def _reg_app_path(exe_name: str):
@@ -152,11 +209,35 @@ def open_default(url: str):
 
 def main():
     args = parse_args()
-    path = find_browser_executable(args.browser)
+    base_dir = get_base_dir()
+    cfg = load_config(args.config)
+
+    # Fusion config + CLI (CLI prioritaire si fourni)
+    browser = args.browser if cli_provided("browser") else (cfg["browser"] or args.browser)
+    mode = args.mode if cli_provided("mode") else (cfg["mode"] or args.mode)
+    url = args.url if cli_provided("url") else (cfg["url"] or args.url)
+    fullscreen = args.fullscreen if (cli_provided("fullscreen") or cli_provided("no-fullscreen")) else (
+        cfg["fullscreen"] if cfg["fullscreen"] is not None else args.fullscreen
+    )
+    ignore_cert = args.ignore_cert if cli_provided("no-ignore-cert") else (
+        cfg["ignore_cert"] if cfg["ignore_cert"] is not None else args.ignore_cert
+    )
+    spki_auto = args.spki_auto if cli_provided("spki-auto") else (
+        cfg["spki_auto"] if cfg["spki_auto"] is not None else args.spki_auto
+    )
+    user_data_dir = args.user_data_dir if cli_provided("user-data-dir") else (
+        cfg["user_data_dir"] if cfg["user_data_dir"] is not None else args.user_data_dir
+    )
+    if not user_data_dir:
+        user_data_dir = os.path.join(base_dir, "browser_profile")
+    elif not os.path.isabs(user_data_dir):
+        user_data_dir = os.path.join(base_dir, user_data_dir)
+
+    path = find_browser_executable(browser)
 
     spki_fp = None
-    if args.spki_auto:
-        host, port, scheme = parse_host_port_from_url(args.url)
+    if spki_auto:
+        host, port, scheme = parse_host_port_from_url(url)
         if host and scheme == "https":
             spki_fp = compute_spki_fingerprint(host, port=port)
             if spki_fp:
@@ -164,17 +245,15 @@ def main():
         else:
             print("SPKI: URL non-HTTPS ou hôte invalide; contournement SPKI ignoré.")
 
-    profile_dir = args.user_data_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser_profile")
-
     if path:
-        cmd = build_command(path, args.browser, args.url, args.mode, args.ignore_cert, args.fullscreen, spki_fp, profile_dir)
+        cmd = build_command(path, browser, url, mode, ignore_cert, fullscreen, spki_fp, user_data_dir)
         ok = launch(cmd)
         if not ok:
             print("Ouverture via le navigateur par défaut…", file=sys.stderr)
-            open_default(args.url)
+            open_default(url)
     else:
         print("Navigateur demandé introuvable, ouverture via le navigateur par défaut.")
-        open_default(args.url)
+        open_default(url)
 
 
 if __name__ == "__main__":
